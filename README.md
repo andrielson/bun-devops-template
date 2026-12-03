@@ -111,6 +111,39 @@ version as the local hooks. ShellCheck stays out of CI for now: the
 GitHub-hosted runner image ships a version older than the one listed in
 Prerequisites, and the template has no shell scripts yet.
 
+## Dependency updates
+
+Dependencies are kept current by [Renovate](https://docs.renovatebot.com/),
+configured in `renovate.json`:
+
+- **Cadence** — update PRs open on Mondays (before 06:00 UTC). Lock file
+  maintenance, which refreshes the transitive dependencies in `bun.lock`,
+  runs on Thursdays so the two never fight over the lockfile.
+- **Grouping** — minor and patch updates share one PR; a major update gets
+  a PR of its own.
+- **Lockstep** — the `$schema` URL in `biome.json` carries the
+  `@biomejs/biome` version, and both always travel in the same PR. The Bun
+  version in `packageManager` is updated like any other dependency.
+- **Automerge** — PRs for minor, patch and lock file maintenance updates
+  merge themselves once CI is green; majors and everything else wait for a
+  manual merge.
+- **Cooldown** — a release must be three days old before it is proposed.
+  Lock file maintenance is exempt: the age check cannot be applied when
+  Bun regenerates the lockfile.
+- **Vulnerability alerts** — direct dependencies with an
+  [OSV](https://osv.dev/) advisory get a PR through the same pipeline.
+
+### Enabling it in a derived project
+
+`renovate.json` ships with the template, but the app does not. Install
+[Renovate](https://github.com/apps/renovate) on the account or organization
+that owns the derived repository, choose **Only select repositories** and
+pick the project. The configuration is already on the default branch, so
+there is no onboarding PR: the first update PRs arrive at the next scheduled
+window. Installing the app on **All repositories** starts it in silent mode
+(no PRs) until you switch it to interactive mode. Job logs are on the
+[Mend Developer Portal](https://developer.mend.io).
+
 ## Agent tooling
 
 The template ships coding-agent tooling alongside the code:

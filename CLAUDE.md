@@ -4,7 +4,7 @@ This file provides guidance to AGENTS when working with code in this repository.
 
 ## Repository state
 
-This is a GitHub template for Bun-based DevOps projects (created with `bun init`, Bun v1.4.2). There is no entry point — `index.ts` was intentionally removed; bring your own code. The quality tooling is prewired: Biome and Prettier with strict ownership, ShellCheck, `tsc`, Husky hooks (activated by `bun install`), continuous integration (`.github/workflows/ci.yml`), and the agent tooling described below. The `.husky/*.ts` hooks count as TypeScript inputs, so `bun run typecheck` passes even before any source file exists.
+This is a GitHub template for Bun-based DevOps projects (created with `bun init`, Bun v1.4.2). There is no entry point — `index.ts` was intentionally removed; bring your own code. The quality tooling is prewired: Biome and Prettier with strict ownership, ShellCheck, `tsc`, Husky hooks (activated by `bun install`), continuous integration (`.github/workflows/ci.yml`), automated dependency updates (Renovate, `renovate.json`), and the agent tooling described below. The `.husky/*.ts` hooks count as TypeScript inputs, so `bun run typecheck` passes even before any source file exists.
 
 ## Commands
 
@@ -158,6 +158,15 @@ Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root, created lazily 
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every pull request and on every push to `main`: `bun install --frozen-lockfile`, `bun run lint`, `bun run format:check` and `bun run typecheck`, with Bun taken from the `packageManager` field in `package.json`. ShellCheck is local-only for now (the runner image ships a version older than the one the README requires). When a gate is added to the pre-commit hook — `bun test`, once tests exist — add it to the workflow too, and the other way around: the hook protects commits, the workflow protects what bots and other people push.
+
+## Dependency updates
+
+Renovate keeps dependencies current through `renovate.json` (the Mend-hosted GitHub App; cadence and grouping are described in the README). Routine version bumps are therefore not done by hand: merge the Renovate PRs instead.
+
+- Minor, patch and lock file maintenance PRs merge themselves once CI is green. Majors and everything else need a manual merge, after the usual checks.
+- The `$schema` URL in `biome.json` carries the `@biomejs/biome` version. Renovate keeps both in the same PR; when bumping Biome by hand, bump the `$schema` in the same change.
+- `packageManager` (Bun) is a dependency like any other. CI and Renovate both install the Bun it declares, so a `packageManager` bump is tested with the new version.
+- The dependency dashboard is off on purpose: issues are the request surface for agent triage (see `docs/agents/issue-tracker.md`), and the dashboard would add a bot-authored issue to every triage.
 
 ## Conventions
 
