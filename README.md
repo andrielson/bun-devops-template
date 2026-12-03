@@ -33,17 +33,19 @@ setup.
 
 ## Commands
 
-| Command                | What it does                                                                           |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| `bun install`          | Install dependencies (and activate the git hooks)                                      |
-| `bun run lint`         | Biome check (TS family)                                                                |
-| `bun run lint:fix`     | Biome check with auto-fix                                                              |
-| `bun run lint:sh`      | ShellCheck over the tracked shell scripts                                              |
-| `bun run format`       | Prettier write (markdown/YAML/shell/Dockerfile)                                        |
-| `bun run format:check` | Prettier check, no changes applied                                                     |
-| `bun run typecheck`    | `tsc --noEmit`                                                                         |
-| `bun test`             | Run the test suite ([Bun's test runner](https://bun.com/docs/test-writer) is built in) |
-| `bun build <entry>`    | Bundle an entrypoint (`.ts`, `.html`, `.css`)                                          |
+| Command                   | What it does                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| `bun install`             | Install dependencies (and activate the git hooks)                                            |
+| `bun run lint`            | Biome check (TS family)                                                                      |
+| `bun run lint:fix`        | Biome check with auto-fix                                                                    |
+| `bun run lint:sh`         | ShellCheck over the tracked shell scripts outside `skills/` directories                      |
+| `bun run format`          | Prettier write (markdown/YAML/shell/Dockerfile)                                              |
+| `bun run format:check`    | Prettier check, no changes applied                                                           |
+| `bun run typecheck`       | `tsc --noEmit`                                                                               |
+| `bun run agents:generate` | Regenerate the per-agent files from `.rulesync/`, and mirror the skills in `.agents/skills/` |
+| `bun run agents:check`    | Fail when the generated agent files are out of date                                          |
+| `bun test`                | Run the test suite ([Bun's test runner](https://bun.com/docs/test-writer) is built in)       |
+| `bun build <entry>`       | Bundle an entrypoint (`.ts`, `.html`, `.css`)                                                |
 
 ## Lint, formatting and type checking
 
@@ -69,10 +71,16 @@ frontmatter by default, agent skill files (`SKILL.md`) would lose their
 `metadata` block. Keep the switches off until Biome marks the support as
 stable.
 
+Skill directories are left alone by every formatter and linter: `.agents/skills/`
+holds third-party skills whose hash the `skills` CLI checks, and
+`.claude/skills/` and `.junie/skills/` are rulesync mirrors that must stay
+identical to their source. Biome, Prettier and ShellCheck alike skip them
+(see [Agent tooling](#agent-tooling)).
+
 `.shellcheckrc` holds the ShellCheck policy (bash dialect, optional rules
-enabled, known-noise codes disabled). `lint:sh` targets every tracked
-shell script (`git ls-files`), so it respects `.gitignore` and stays a
-no-op until the project adds scripts.
+enabled, known-noise codes disabled). `lint:sh` targets every tracked shell
+script outside `skills/` directories (`git ls-files`), so it respects
+`.gitignore` and stays a no-op until the project adds scripts.
 
 ## Git hooks (Husky)
 
@@ -85,7 +93,8 @@ same files `lint` and `typecheck` cover.
 - `pre-commit` — lint-staged runs the fixers on staged files and re-stages
   what changed (Biome and Prettier, each on the files it owns, configured
   in `.lintstagedrc.json`); then the blocking gates: ShellCheck on staged
-  shell files, and the full type check.
+  shell files, a check that the rulesync-generated agent files are up to
+  date, and the full type check.
 - `post-checkout` / `post-merge` — rerun `bun install` so `node_modules`
   never goes stale after a checkout, merge or pull.
 
@@ -99,11 +108,12 @@ extension for markdown, YAML, shell and Dockerfile.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs the Biome, Prettier and `tsc` checks on
-every pull request and on every push to `main`:
+`.github/workflows/ci.yml` runs the Biome, Prettier, `tsc` and rulesync
+checks on every pull request and on every push to `main`:
 
 - `bun install --frozen-lockfile` — `bun.lock` must match `package.json`
-- `bun run lint`, `bun run format:check` and `bun run typecheck`
+- `bun run lint`, `bun run format:check`, `bun run typecheck` and
+  `bun run agents:check`
 
 Bun comes from the `packageManager` field in `package.json`
 (`bun-version-file` in `oven-sh/setup-bun`), so CI runs the same Bun
@@ -148,17 +158,64 @@ window. Installing the app on **All repositories** starts it in silent mode
 
 The template ships coding-agent tooling alongside the code:
 
-- **DeepWiki MCP** — `.mcp.json` declares the `deepwiki` MCP server
-  (`https://mcp.deepwiki.com/mcp`), a free, no-authentication service that
+- **rulesync** — `.rulesync/` is the source of truth for the instruction
+  files and permissions of the agents this repository is configured for:
+  Claude Code, OpenCode, ZCode, Kilo Code and JetBrains Junie.
+  [rulesync](https://github.com/dyoshikawa/rulesync) generates each agent's
+  files from it — `CLAUDE.md`, `AGENTS.md`, `.junie/AGENTS.md` and the
+  permission configuration — for the agents listed in `rulesync.jsonc`. It
+  is a devDependency run through Bun, so no global install is needed.
+- **Generated files are committed and never edited by hand.** Agents read
+  them from the working tree, so a fresh clone works before `bun install`.
+  Change the source instead, run `bun run agents:generate` and commit the
+  result; `bun run agents:check` (also a pre-commit gate) fails when the
+  generated files are stale. GitHub collapses their diffs because
+  `.gitattributes` marks them `linguist-generated`.
+- **Skills (`skills` CLI)** — `.agents/skills/` is the single canonical
+  skills directory. Third-party skills are installed there by the
+  [`skills` CLI](https://github.com/vercel-labs/skills), which records the
+  source commit and a hash of every skill in `skills-lock.json`: the
+  `mattpocock/skills` set (e.g. `/triage`, `/wayfinder`, `/tdd`) and `gh`
+  (GitHub CLI invocation patterns) from `cli/cli`. OpenCode and ZCode read
+  the directory directly, and the rulesync documentation says Junie does
+  too; as that last point was not verified here, a second rulesync run
+  (`rulesync.agents-skills.jsonc`) mirrors every skill into
+  `.claude/skills/` and `.junie/skills/`. Claude Code needs the mirror: it
+  does not read `.agents/skills/`. Add more with
+  `bunx skills@latest add <owner/repo> --agent universal --skill <name>` and
+  update with `bunx skills@latest update`, then run `bun run
+agents:generate`. Always pass `--agent universal`: without it the CLI also
+  links the skills into every agent it detects on the machine. The CLI sends
+  usage telemetry and queries the skills.sh audits unless `DO_NOT_TRACK=1`
+  is set.
+- **`deepwiki`** — the one skill written in this repository, kept in
+  `.agents/skills/` next to the installed ones: third-party repository
+  research.
+- **DeepWiki MCP** — the `deepwiki` MCP server
+  (`https://mcp.deepwiki.com/mcp`) is a free, no-authentication service that
   answers questions about public GitHub repositories from AI-generated
-  documentation. The `deepwiki` skill in `.claude/skills/` describes when
-  and how to use it.
-- **Agent workflows** — `docs/agents/` holds the workflows for coding
-  agents (issue tracker via `gh`, triage labels, domain docs); start at
-  `CLAUDE.md`.
-- **mattpocock-skills plugin** — `.claude/settings.json` enables the
-  `mattpocock-skills` Claude Code plugin, which provides the engineering
-  skills those workflow docs refer to.
+  documentation. It is installed at user level, not by this repository:
+  `.rulesync/mcp.jsonc` is empty on purpose, so no project declares a server.
+- **Agent workflows** — `docs/agents/` holds the workflows for coding agents
+  (issue tracker via `gh`, triage labels, domain docs); start at `AGENTS.md`
+  (`CLAUDE.md` in Claude Code).
+
+To add an agent, add it to `targets` in `rulesync.jsonc` and regenerate. To
+declare a project-scoped MCP server, add it to `.rulesync/mcp.jsonc` and list
+the `mcp` feature for the target. `.claude/settings.json` is generated
+entirely from `.rulesync/permissions.jsonc` (permissions and enabled
+plugins); Claude Code-only personal settings belong in
+`.claude/settings.local.json`, which is git-ignored.
+
+rulesync prints a warning about the trust-affecting keys it writes to
+`.claude/settings.json` on every `agents:generate`. It is expected here,
+since the permissions file is this repository's own; `agents:check` runs
+silently. rulesync also never removes what it stops generating: a key
+dropped from a source stays in its output file, and `delete` is deliberately
+off in `rulesync.agents-skills.jsonc` (the sweep it enables also removes
+hand-written skills). Retiring a skill or a setting is therefore manual —
+delete the source and the generated copies by hand; for
+`.claude/settings.json`, delete the file and regenerate.
 
 ## Conventions
 
@@ -169,4 +226,5 @@ The template ships coding-agent tooling alongside the code:
   [Lint, formatting and type checking](#lint-formatting-and-type-checking)).
 
 The full list, including Bun-over-Node preferences and shell quoting rules,
-lives in `CLAUDE.md`.
+lives in `.rulesync/rules/` (generated into `CLAUDE.md`, `AGENTS.md` and
+`.junie/AGENTS.md`).

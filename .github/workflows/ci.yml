@@ -34,5 +34,8 @@ jobs:
       - name: Check formatting (Prettier)
         run: bun run format:check
 
+      - name: Check agent configuration (rulesync)
+        run: bun run agents:check
+
       - name: Type-check
         run: bun run typecheck

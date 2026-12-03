@@ -1,8 +1,13 @@
 ---
 name: deepwiki
-description: Use when a task needs knowledge about a third-party GitHub repository or published library — its architecture, internals, APIs, configuration, runtime behavior, or usage — for example "how does X work in <owner/repo>" or "which option does <library> provide for Y". Researches through the DeepWiki MCP tools (mcp__deepwiki__*). Do not use for this repository's own code (use local search) or for current events and non-repository facts (use web search).
+description: >-
+  Use when a task needs knowledge about a third-party GitHub repository or
+  published library — its architecture, internals, APIs, configuration, runtime
+  behavior, or usage — for example "how does X work in <owner/repo>" or "which
+  option does <library> provide for Y". Researches through the DeepWiki MCP
+  server's tools. Do not use for this repository's own code (use local search)
+  or for current events and non-repository facts (use web search).
 ---
-
 # Skill: deepwiki
 
 Research third-party GitHub repositories through the DeepWiki MCP instead of
@@ -11,18 +16,21 @@ documentation for public GitHub repositories, grounded in the actual code.
 
 ## Tools
 
-| Tool                                 | Use it for                                                                           |
-| ------------------------------------ | ------------------------------------------------------------------------------------ |
-| `mcp__deepwiki__read_wiki_structure` | The list of documentation topics for a repository — the map before you dive          |
-| `mcp__deepwiki__ask_question`        | A targeted question about a repository, answered with context from its code and docs |
-| `mcp__deepwiki__read_wiki_contents`  | The full wiki contents — only for a genuine top-to-bottom deep dive                  |
+| Tool                                                    | Use it for                                                                           |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Structure lookup (`mcp__deepwiki__read_wiki_structure`) | The list of documentation topics for a repository — the map before you dive          |
+| Question answering (`mcp__deepwiki__ask_wiki_question`) | A targeted question about a repository, answered with context from its code and docs |
+| Full read (`mcp__deepwiki__read_wiki_contents`)         | The full wiki contents — only for a genuine top-to-bottom deep dive                  |
+
+The names in parentheses are the Claude Code and ZCode ones; other agents expose
+the same three tools under their own naming, so match them by meaning.
 
 ## Workflow
 
 1. Identify the repository as `owner/repo` (e.g. `oven-sh/bun`). Confirm it
    is the upstream project the question is actually about, not a fork.
 2. Call `read_wiki_structure` first to see which topics exist.
-3. Ask targeted questions with `ask_question` — one focused question per
+3. Ask targeted questions with `ask_wiki_question` — one focused question per
    call, building on what the structure revealed. Prefer several small
    questions over one giant one; each answer costs context.
 4. Reach for `read_wiki_contents` only when you truly need the whole wiki;
@@ -43,9 +51,7 @@ documentation for public GitHub repositories, grounded in the actual code.
 
 ## Availability
 
-The tools require the `deepwiki` MCP server, declared in `.mcp.json` at the
-repository root and pre-approved in `.claude/settings.json` (the
-`enabledMcpjsonServers` entry plus the `mcp__deepwiki__*` allow rule), so it
-connects without a first-use prompt. If the `mcp__deepwiki__*` tools are
-missing, check the MCP status (e.g. `/mcp`) before assuming the answer is
-"no information".
+The tools require the `deepwiki` MCP server. It is installed at user level,
+not by this repository, so it is available in every project of the user who
+installed it. If the DeepWiki tools are missing, check the MCP server status
+in your agent before assuming the answer is "no information".

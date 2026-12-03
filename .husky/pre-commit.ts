@@ -1,6 +1,7 @@
 // Pre-commit hook: run the lint-staged fixers (Biome on the TS family,
 // Prettier on markdown/yaml/shell/Dockerfile), then the blocking gates:
-// ShellCheck on staged shell files and the full type check.
+// ShellCheck on staged shell files, a check that the rulesync-generated agent
+// files are up to date, and the full type check.
 // Husky runs the extensionless shell shim `pre-commit`, which delegates here.
 // To skip it in an emergency: `git commit --no-verify`.
 import { $ } from 'bun'
@@ -23,7 +24,9 @@ if (lintStaged.exitCode !== 0) {
   process.exit(1)
 }
 
-const shellFiles = await stagedFiles('*.sh', '*.bash')
+// Skills are third-party or generated content, so their shell scripts are not
+// this repository's to lint: the `skills` CLI hashes everything it installs.
+const shellFiles = await stagedFiles('*.sh', '*.bash', ':!:**/skills/**')
 
 if (shellFiles.length > 0) {
   const shellcheck = await $`shellcheck ${shellFiles}`.nothrow()
@@ -31,6 +34,17 @@ if (shellFiles.length > 0) {
     console.error("pre-commit: ShellCheck found issues. Run 'bun run lint:sh' for the full report.")
     process.exit(1)
   }
+}
+
+// Unconditional on purpose: besides stale output after a `.rulesync/` change,
+// it must also catch a hand edit to a generated file, which the next
+// `bun run agents:generate` would overwrite.
+const agentsCheck = await $`bun run agents:check`.nothrow()
+if (agentsCheck.exitCode !== 0) {
+  console.error(
+    "pre-commit: generated agent files are out of date. Run 'bun run agents:generate' and stage the result.",
+  )
+  process.exit(1)
 }
 
 const typecheck = await $`bun run typecheck`.nothrow()

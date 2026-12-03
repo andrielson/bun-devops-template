@@ -7,7 +7,10 @@
       "!**/.claude/worktrees",
       "!**/.mimosa",
       "!**/bun.lock",
-      "!**/.claude/settings.local.json"
+      "!**/.claude/settings.local.json",
+      "!**/.claude/skills",
+      "!**/.junie/skills",
+      "!**/.agents/skills"
     ]
   },
   "formatter": {
