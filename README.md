@@ -1,9 +1,9 @@
 # bun-devops-template
 
 A GitHub template for Bun-based DevOps projects: the quality tooling, git
-hooks and agent tooling are prewired — bring your own code. There is no
-entry point (`index.ts` was intentionally removed); start from whatever the
-derived project needs.
+hooks, continuous integration and agent tooling are prewired — bring your
+own code. There is no entry point (`index.ts` was intentionally removed);
+start from whatever the derived project needs.
 
 Generated with `bun init` (Bun v1.4.2); the tooling set is distilled from
 [rtx-workspace](https://github.com/andrielson/rtx-workspace), the first
@@ -96,6 +96,20 @@ skips hook activation).
 VS Code is preconfigured (`.vscode/`, `.editorconfig`) to format on save
 with the same tools as the hooks: Biome for the TS family, the Prettier
 extension for markdown, YAML, shell and Dockerfile.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs the Biome, Prettier and `tsc` checks on
+every pull request and on every push to `main`:
+
+- `bun install --frozen-lockfile` — `bun.lock` must match `package.json`
+- `bun run lint`, `bun run format:check` and `bun run typecheck`
+
+Bun comes from the `packageManager` field in `package.json`
+(`bun-version-file` in `oven-sh/setup-bun`), so CI runs the same Bun
+version as the local hooks. ShellCheck stays out of CI for now: the
+GitHub-hosted runner image ships a version older than the one listed in
+Prerequisites, and the template has no shell scripts yet.
 
 ## Agent tooling
 

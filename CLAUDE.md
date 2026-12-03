@@ -4,7 +4,7 @@ This file provides guidance to AGENTS when working with code in this repository.
 
 ## Repository state
 
-This is a GitHub template for Bun-based DevOps projects (created with `bun init`, Bun v1.4.2). There is no entry point — `index.ts` was intentionally removed; bring your own code. The quality tooling is prewired: Biome and Prettier with strict ownership, ShellCheck, `tsc`, Husky hooks (activated by `bun install`), and the agent tooling described below. The `.husky/*.ts` hooks count as TypeScript inputs, so `bun run typecheck` passes even before any source file exists.
+This is a GitHub template for Bun-based DevOps projects (created with `bun init`, Bun v1.4.2). There is no entry point — `index.ts` was intentionally removed; bring your own code. The quality tooling is prewired: Biome and Prettier with strict ownership, ShellCheck, `tsc`, Husky hooks (activated by `bun install`), continuous integration (`.github/workflows/ci.yml`), and the agent tooling described below. The `.husky/*.ts` hooks count as TypeScript inputs, so `bun run typecheck` passes even before any source file exists.
 
 ## Commands
 
@@ -154,6 +154,10 @@ Default triage label vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`
 ### Domain docs
 
 Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root, created lazily when terms or decisions actually get resolved. See `docs/agents/domain.md`.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on every push to `main`: `bun install --frozen-lockfile`, `bun run lint`, `bun run format:check` and `bun run typecheck`, with Bun taken from the `packageManager` field in `package.json`. ShellCheck is local-only for now (the runner image ships a version older than the one the README requires). When a gate is added to the pre-commit hook — `bun test`, once tests exist — add it to the workflow too, and the other way around: the hook protects commits, the workflow protects what bots and other people push.
 
 ## Conventions
 
