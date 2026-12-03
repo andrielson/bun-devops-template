@@ -36,10 +36,10 @@ setup.
 | Command                | What it does                                                                           |
 | ---------------------- | -------------------------------------------------------------------------------------- |
 | `bun install`          | Install dependencies (and activate the git hooks)                                      |
-| `bun run lint`         | Biome check (TS family, Markdown, YAML)                                                |
+| `bun run lint`         | Biome check (TS family)                                                                |
 | `bun run lint:fix`     | Biome check with auto-fix                                                              |
 | `bun run lint:sh`      | ShellCheck over the tracked shell scripts                                              |
-| `bun run format`       | Prettier write (shell/Dockerfile)                                                      |
+| `bun run format`       | Prettier write (markdown/YAML/shell/Dockerfile)                                        |
 | `bun run format:check` | Prettier check, no changes applied                                                     |
 | `bun run typecheck`    | `tsc --noEmit`                                                                         |
 | `bun test`             | Run the test suite ([Bun's test runner](https://bun.com/docs/test-writer) is built in) |
@@ -49,22 +49,25 @@ setup.
 
 Formatting is split between two tools with strict ownership — they never
 touch the same file. Biome has precedence: Prettier is only used for what
-Biome cannot handle.
+Biome cannot handle — or does not handle stably yet.
 
-- **Biome** owns the TS family (`ts`, `tsx`, `js`, `jsx`, `json`, `jsonc`),
-  Markdown (`md`, `markdown`) and YAML (`yaml`, `yml`, `cff`): lint,
-  formatting and import organization, configured in `biome.json`. In
-  Markdown, Biome also formats the code inside fenced blocks.
-- **Prettier** owns shell and Dockerfile, configured in `.prettierrc` with
-  `prettier-plugin-sh` (which embeds shfmt's engine for shell).
-  `.prettierignore` excludes the Biome-owned extensions so a repo-wide
-  Prettier run never crosses the boundary.
+- **Biome** owns the TS family (`ts`, `tsx`, `js`, `jsx`, `json`, `jsonc`):
+  lint, formatting and import organization, configured in `biome.json`.
+- **Prettier** owns Markdown (`md`, `markdown`), YAML (`yaml`, `yml`, `cff`),
+  shell and Dockerfile, configured in `.prettierrc` with `prettier-plugin-sh`
+  (which embeds shfmt's engine for shell). `.prettierignore` excludes the
+  Biome-owned extensions so a repo-wide Prettier run never crosses the
+  boundary.
 
-`biome.json` enables `markdown.parser.frontmatter`, which is off by default
-in Biome. Without it, Biome does not recognise frontmatter and rewrites the
-YAML between the `---` lines as Markdown — agent skill files (`SKILL.md`)
-lose their `metadata` block that way. With it, frontmatter is kept verbatim
-and only the body is formatted.
+Markdown and YAML are the one exception to that precedence. Biome can
+format both, but upstream still lists the support as "in progress", so
+`biome.json` disables its formatter for the two languages
+(`markdown.formatter.enabled` and `yaml.formatter.enabled` are `false`).
+Without those switches, `bun run lint:fix` would rewrite Markdown and YAML
+with Biome behind Prettier's back — and since Biome does not parse
+frontmatter by default, agent skill files (`SKILL.md`) would lose their
+`metadata` block. Keep the switches off until Biome marks the support as
+stable.
 
 `.shellcheckrc` holds the ShellCheck policy (bash dialect, optional rules
 enabled, known-noise codes disabled). `lint:sh` targets every tracked
@@ -91,8 +94,8 @@ once, and `HUSKY=0` disables Husky entirely (e.g. `HUSKY=0 bun install`
 skips hook activation).
 
 VS Code is preconfigured (`.vscode/`, `.editorconfig`) to format on save
-with the same tools as the hooks: the Biome extension for the TS family,
-Markdown and YAML, and the Prettier extension for shell and Dockerfile.
+with the same tools as the hooks: Biome for the TS family, the Prettier
+extension for markdown, YAML, shell and Dockerfile.
 
 ## Agent tooling
 

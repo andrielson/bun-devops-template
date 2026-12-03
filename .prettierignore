@@ -1,23 +1,19 @@
-# Formatter ownership contract: Biome has precedence and owns the TS family,
-# Markdown and YAML (see biome.json); a repo-wide Prettier run must never
-# cross that boundary, nor touch lockfiles, husky's generated shims, or file
-# types outside Prettier's scope here (shell/Dockerfile). Ignore files are
-# excluded too: prettier-plugin-sh only supports them best-effort (negation
-# patterns can be mangled).
+# Formatter ownership contract: Biome owns the TS family (see biome.json);
+# a repo-wide Prettier run must never cross that boundary, nor touch
+# lockfiles, husky's generated shims, or file types outside Prettier's scope
+# here (markdown/yaml/shell/Dockerfile). Ignore files are excluded too:
+# prettier-plugin-sh only supports them best-effort (negation patterns can
+# be mangled).
 *.ts
 *.tsx
 *.js
 *.jsx
 *.json
 *.jsonc
-*.md
-*.markdown
-*.yaml
-*.yml
-*.cff
 
 .claude/worktrees/
 .husky/_
+.mimosa/
 
 .dockerignore
 .gitignore
